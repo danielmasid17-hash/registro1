@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="es" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Control Avanzado de Registros</title>
+    
+    <!-- Soporte PWA y Manifest -->
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/1183/1183672.png">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- PapaParse for CSV -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <!-- html2pdf.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: rgba(156, 163, 175, 0.5);
+            border-radius: 20px;
+        }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: rgba(75, 85, 99, 0.6);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen font-sans transition-colors duration-200">
+
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Header Section -->
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white tracking-tight">Registro U.T.S.P. Vigo</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Gestión avanzada, persistencia local y reportes analíticos.</p>
+            </div>
+            
+            <!-- Actions Bar -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto">
+                <!-- Dark Mode Toggle -->
+                <button id="darkModeToggle" class="p-2 bg-slate-100 dark:bg-slate-700 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors focus:outline-none" title="Cambiar modo de luz">
+                    <svg id="sunIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M16.243 17.657l.707.707M6.343 6.343l.707-.707m2.828 9.9a5 5 0 117.071 0 5 5 0 01-7.071 0z"></path></svg>
+                    <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                </button>
+                <!-- Import CSV Button -->
+                <label for="importCsvInput" class="cursor-pointer px-3 sm:px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-medium rounded-lg shadow-sm transition-colors flex items-center space-x-1 sm:space-x-2 text-sm focus:outline-none">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    <span class="hidden sm:inline">Importar CSV</span>
+                    <input type="file" id="importCsvInput" accept=".csv" class="hidden">
+                </label>
+                <!-- Export CSV Button -->
+                <button id="exportCsvBtn" class="px-3 sm:px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-medium rounded-lg shadow-sm transition-colors flex items-center space-x-1 sm:space-x-2 text-sm focus:outline-none">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    <span class="hidden sm:inline">Exportar CSV</span>
+                </button>
+                <!-- Export PDF Button -->
+                <button id="exportPdfBtn" class="px-3 sm:px-4 py-2 bg-red-50 hover:bg-red-100 dark:bg-red-950/30 dark:hover:bg-red-900/40 text-red-700 dark:text-red-300 font-medium rounded-lg shadow-sm transition-colors flex items-center space-x-1 sm:space-x-2 text-sm focus:outline-none">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    <span class="hidden sm:inline">Generar PDF</span>
+                </button>
+                <!-- Add Record Button -->
+                <button onclick="openFormModal()" class="px-3 sm:px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow transition-colors flex items-center space-x-1 sm:space-x-2 text-sm focus:outline-none">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    <span>Nuevo Registro</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Filters Block -->
+        <section class="bg-white dark:bg-slate-800 p-5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm mb-6">
+            <div class="flex items-center justify-between mb-4 border-b border-slate-100 dark:border-slate-700 pb-2">
+                <span class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                    <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 13.293A1 1 0 013 12.586V4z"></path></svg>
+                    Filtros de Búsqueda
+                </span>
+                <button onclick="resetFilters()" class="text-xs text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+                    Limpiar Filtros
+                </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Search text -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Buscar por texto</label>
+                    <input id="searchBox" type="text" placeholder="ID, Interesado, Descripción..." class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <!-- Date From -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Fecha Desde</label>
+                    <input id="dateFrom" type="date" class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <!-- Date To -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Fecha Hasta</label>
+                    <input id="dateTo" type="date" class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <!-- Type Selection -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Tipo de Registro</label>
+                    <select id="typeSelect" class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Todos los tipos</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- KPI Summary Cards -->
+        <section id="kpiSection" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+            <!-- Total Registros -->
+            <div class="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
+                <span class="text-xs font-medium text-slate-400 uppercase">Total registros</span>
+                <span id="kpiTotal" class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">0</span>
+            </div>
+            <!-- Total Entradas -->
+            <div class="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
+                <span class="text-xs font-medium text-slate-400 uppercase">Entradas (ENTRADA)</span>
+                <span id="kpiEntradas" class="text-2xl sm:text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">0</span>
+            </div>
+            <!-- Total Salidas -->
+            <div class="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
+                <span class="text-xs font-medium text-slate-400 uppercase">Salidas (SALIDA)</span>
+                <span id="kpiSalidas" class="text-2xl sm:text-3xl font-bold text-blue-600 dark:text-blue-400 mt-1">0</span>
+            </div>
+            <!-- Total Reuniones / Otros -->
+            <div class="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
+                <span class="text-xs font-medium text-slate-400 uppercase">Reuniones (REUNION)</span>
+                <span id="kpiReuniones" class="text-2xl sm:text-3xl font-bold text-amber-600 dark:text-amber-400 mt-1">0</span>
+            </div>
+        </section>
+
+        <!-- Charts Section -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <!-- Chart 1: Distribution (List only) -->
+            <div class="bg-white dark:bg-slate-800 p-6 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col">
+                <h4 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-4">Distribución por Tipo</h4>
+                <div class="w-full flex-1">
+                    <ul id="typeListContainer" class="space-y-3">
+                        <!-- Lista inyectada por JS -->
+                    </ul>
+                </div>
+            </div>
+            <!-- Time Evolution (Tablas por Año) -->
+            <div class="bg-white dark:bg-slate-800 p-6 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col">
+                <h4 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-4">Evolución Histórica (Por Años)</h4>
+                <div id="historicalDataContainer" class="w-full flex-1 overflow-y-auto max-h-[350px] custom-scrollbar pr-2">
+                    <!-- Tablas generadas dinámicamente -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Advanced Table Block -->
+        <main class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+            <!-- Header Table Controls -->
+            <div class="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-700">
+                <div class="flex items-center gap-2">
+                    <h3 class="font-bold text-slate-900 dark:text-white text-lg">Listado de Registros</h3>
+                    <span id="recordsCounter" class="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+                </div>
+                
+                <div class="flex items-center gap-3 w-full sm:w-auto">
+                    <!-- Page Size Selector -->
+                    <label class="text-xs text-slate-400 whitespace-nowrap">Mostrar</label>
+                    <select id="pageSizeSelect" class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm rounded-lg px-2 py-1 focus:outline-none">
+                        <option value="5">5</option>
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Responsive Table Container -->
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 dark:bg-slate-900/40 text-slate-400 dark:text-slate-500 text-xs font-bold uppercase border-b border-slate-100 dark:border-slate-800">
+                            <th onclick="toggleSort('Id_sumatorio')" class="py-3 px-5 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                <div class="flex items-center gap-1">
+                                    ID <span id="sort_Id_sumatorio"></span>
+                                </div>
+                            </th>
+                            <th onclick="toggleSort('Fecha_registro')" class="py-3 px-5 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                <div class="flex items-center gap-1">
+                                    Fecha <span id="sort_Fecha_registro"></span>
+                                </div>
+                            </th>
+                            <th onclick="toggleSort('Tipo_registro')" class="py-3 px-5 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                <div class="flex items-center gap-1">
+                                    Tipo <span id="sort_Tipo_registro"></span>
+                                </div>
+                            </th>
+                            <th onclick="toggleSort('Interesado_registro')" class="py-3 px-5 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                <div class="flex items-center gap-1">
+                                    Interesado <span id="sort_Interesado_registro"></span>
+                                </div>
+                            </th>
+                            <th class="py-3 px-5">Descripción</th>
+                            <th class="py-3 px-5 text-right">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm text-slate-700 dark:text-slate-300">
+                        <!-- Carga dinámica mediante JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden p-12 text-center">
+                <svg class="w-12 h-12 mx-auto text-slate-300 dark:text-slate-600 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                <h4 class="font-semibold text-slate-950 dark:text-white text-base">No se encontraron registros</h4>
+                <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">Prueba a limpiar los filtros actuales o añade un nuevo registro para comenzar a operar.</p>
+                <button onclick="resetFilters()" class="mt-4 px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-medium hover:bg-slate-200 transition-colors">Ver todos los datos</button>
+            </div>
+
+            <!-- Table Footer Pagination -->
+            <footer class="p-5 border-t border-slate-100 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <p id="paginationInfo" class="text-xs text-slate-400">Mostrando 0 de 0 registros</p>
+                <div class="flex items-center space-x-1">
+                    <button id="prevPageBtn" onclick="changePage(-1)" class="p-2 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:hover:bg-transparent transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                    </button>
+                    <span id="pageCounter" class="px-3 text-xs font-semibold text-slate-700 dark:text-slate-300">Pág 1</span>
+                    <button id="nextPageBtn" onclick="changePage(1)" class="p-2 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:hover:bg-transparent transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                    </button>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- FORM MODAL (Add/Edit) -->
+    <div id="formModal" class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden animate-in fade-in zoom-in duration-150">
+            <header class="p-5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+                <h4 id="formModalTitle" class="font-bold text-slate-900 dark:text-white text-lg">Nuevo Registro</h4>
+                <button onclick="closeFormModal()" class="p-1 rounded-md text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </header>
+            <form id="recordForm" onsubmit="handleFormSubmit(event)" class="p-5 space-y-4">
+                <input type="hidden" id="editIndex" value="">
+                
+                <!-- ID sumatorio -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">ID Sumatorio *</label>
+                    <input type="text" id="formId" required class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Fecha Selector -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Fecha de Registro *</label>
+                        <input type="date" id="formDate" required class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <!-- Tipo de registro Desplegable -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Tipo de Registro *</label>
+                        <select id="formType" required class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase">
+                            <option value="" disabled selected>Seleccione un tipo...</option>
+                            <option value="ENTRADA">ENTRADA</option>
+                            <option value="SALIDA">SALIDA</option>
+                            <option value="REUNION">REUNION</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Interesado -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Interesado / Persona Implicada *</label>
+                    <input type="text" id="formUser" required placeholder="Nombre completo" class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <!-- Descripcion -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Descripción del Registro</label>
+                    <textarea id="formDescription" rows="3" placeholder="Detalles o motivos del registro..." class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 custom-scrollbar resize-none"></textarea>
+                </div>
+
+                <footer class="pt-4 flex items-center justify-end space-x-2 border-t border-slate-100 dark:border-slate-700 mt-6">
+                    <button type="button" onclick="closeFormModal()" class="px-4 py-2 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 transition-colors">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium transition-colors shadow">Guardar Registro</button>
+                </footer>
+            </form>
+        </div>
+    </div>
+
+    <!-- DETAIL MODAL -->
+    <div id="detailsModal" class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden animate-in fade-in zoom-in duration-150">
+            <header class="p-5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+                <h4 class="font-bold text-slate-900 dark:text-white text-lg flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Detalle del Registro
+                </h4>
+                <button onclick="closeDetailsModal()" class="p-1 rounded-md text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </header>
+            <div id="detailsContent" class="p-5 space-y-4 text-sm text-slate-600 dark:text-slate-300">
+                <!-- Se rellena dinámicamente -->
+            </div>
+            <footer class="p-5 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 flex justify-end">
+                <button onclick="closeDetailsModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors">Cerrar Ventana</button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- SYSTEM CONFIRM DIALOG -->
+    <div id="confirmDialog" class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-[60] flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-sm rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden p-5 space-y-4">
+            <h4 id="confirmTitle" class="font-bold text-slate-900 dark:text-white text-base">¿Estás seguro?</h4>
+            <p id="confirmMessage" class="text-xs text-slate-400">Esta acción no se puede deshacer de forma directa.</p>
+            <div class="flex items-center justify-end space-x-2 pt-2">
+                <button onclick="closeConfirmDialog(false)" class="px-3.5 py-1.5 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300">Cancelar</button>
+                <button onclick="closeConfirmDialog(true)" class="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICATION BOX -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-[70] transform translate-y-10 opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-3 bg-slate-900 text-white dark:bg-white dark:text-slate-950 px-4 py-3 rounded-xl shadow-2xl max-w-md">
+        <span id="toastIcon" class="text-blue-500">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        </span>
+        <div>
+            <h5 id="toastTitle" class="font-bold text-xs">Acción realizada</h5>
+            <p id="toastMessage" class="text-[11px] opacity-80"></p>
+        </div>
+    </div>
+
+    <!-- LOADING SPINNER MODAL -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-slate-950/40 backdrop-blur-[2px] z-[80] flex flex-col items-center justify-center hidden">
+        <div class="bg-white dark:bg-slate-800 p-5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl flex items-center space-x-4">
+            <svg class="animate-spin h-6 w-6 text-blue-600" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <div>
+                <h5 id="loadingTitle" class="font-bold text-xs text-slate-950 dark:text-white">Procesando datos</h5>
+                <p id="loadingDesc" class="text-[10px] text-slate-400">Por favor, espera un momento...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- CODE SCRIPT -->
+    <script>
+        let rawData = [];
+        let filteredData = [];
+        let currentSortColumn = 'Id_sumatorio';
+        let currentSortDirection = 'desc';
+        let currentPage = 1;
+        let pageSize = 10;
+        
+        let confirmActionCallback = null;
+
+        // Convierte "DD/MM/AA" o "DD/MM/AAAA" en un String comparable estándar "YYYY-MM-DD" para ordenamiento y filtros precisos
+        function toStandardDateStr(dateStr) {
+            if (!dateStr) return '';
+            dateStr = dateStr.trim();
+            const parts = dateStr.split('/');
+            if (parts.length !== 3) return dateStr;
+
+            let day = parts[0].padStart(2, '0');
+            let month = parts[1].padStart(2, '0');
+            let year = parts[2];
+            
+            // Si el año viene en formato AA (2 dígitos), lo convertimos a AAAA
+            if (year.length === 2) {
+                const yearNum = parseInt(year, 10);
+                year = (yearNum < 50 ? '20' : '19') + year;
+            }
+            return `${year}-${month}-${day}`;
+        }
+
+        // Convierte de forma segura cualquier fecha de base de datos o formato ISO a DD/MM/AA
+        function formatDateToDMY(dateInput) {
+            if (!dateInput) return '';
+            dateInput = dateInput.trim();
+            
+            // Si ya tiene el formato DD/MM/AA
+            if (/^\d{2}\/\d{2}\/\d{2}$/.test(dateInput)) {
+                return dateInput;
+            }
+            
+            // Si viene en formato DD/MM/AAAA
+            if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateInput)) {
+                const parts = dateInput.split('/');
+                return `${parts[0]}/${parts[1]}/${parts[2].slice(-2)}`;
+            }
+            
+            // Si viene en formato ISO YYYY-MM-DD
+            const matchIso = dateInput.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (matchIso) {
+                return `${matchIso[3]}/${matchIso[2]}/${matchIso[1].slice(-2)}`;
+            }
+            
+            // Formatos con guión alternativos (ej: DD-MM-AA)
+            const matchHyphen = dateInput.match(/^(\d{1,2})-(\d{1,2})-(\d{2,4})$/);
+            if (matchHyphen) {
+                const day = matchHyphen[1].padStart(2, '0');
+                const month = matchHyphen[2].padStart(2, '0');
+                const year = matchHyphen[3].slice(-2);
+                return `${day}/${month}/${year}`;
+            }
+
+            return dateInput;
+        }
+
+        // Inicialización y Carga de Persistencia
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedData = localStorage.getItem('registros_data');
+            if (savedData) {
+                rawData = JSON.parse(savedData).map(r => ({
+                    ...r,
+                    Fecha_registro: formatDateToDMY(r.Fecha_registro),
+                    Tipo_registro: String(r.Tipo_registro || '').toUpperCase().trim()
+                }));
+            } else {
+                // Registros de prueba iniciales con formato unificado DD/MM/AA
+                rawData = [
+                    { Id_sumatorio: "1", Fecha_registro: "01/07/26", Tipo_registro: "ENTRADA", Interesado_registro: "Juan Pérez", Descripcion_registro: "Visita programada" },
+                    { Id_sumatorio: "2", Fecha_registro: "05/07/26", Tipo_registro: "SALIDA", Interesado_registro: "María López", Descripcion_registro: "Entrega de documentos" },
+                    { Id_sumatorio: "3", Fecha_registro: "15/05/25", Tipo_registro: "REUNION", Interesado_registro: "Carlos Mendoza", Descripcion_registro: "Sesión de planeación del cuarto trimestre" },
+                    { Id_sumatorio: "4", Fecha_registro: "20/11/25", Tipo_registro: "ENTRADA", Interesado_registro: "Ana Ruiz", Descripcion_registro: "Inspección de sistemas de red local" }
+                ];
+                saveToLocalStorage();
+            }
+            
+            initDarkMode();
+            setupEventListeners();
+            
+            filterDataset(); // Ejecutar filtrado inicial
+            populateTypeSelector();
+        });
+
+        function saveToLocalStorage() {
+            localStorage.setItem('registros_data', JSON.stringify(rawData));
+        }
+
+        function initDarkMode() {
+            const localMode = localStorage.getItem('darkMode');
+            const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = localMode === 'true' || (localMode === null && systemPrefersDark);
+            
+            document.documentElement.classList.toggle('dark', isDark);
+            document.getElementById('sunIcon').classList.toggle('hidden', !isDark);
+            document.getElementById('moonIcon').classList.toggle('hidden', isDark);
+        }
+
+        function setupEventListeners() {
+            document.getElementById('darkModeToggle').addEventListener('click', () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.setItem('darkMode', isDark);
+                document.getElementById('sunIcon').classList.toggle('hidden', !isDark);
+                document.getElementById('moonIcon').classList.toggle('hidden', isDark);
+            });
+
+            // Filter Component Observers - Usamos evento 'change' en las fechas debido a los calendarios interactivos
+            document.getElementById('searchBox').addEventListener('input', filterDataset);
+            document.getElementById('dateFrom').addEventListener('change', filterDataset);
+            document.getElementById('dateTo').addEventListener('change', filterDataset);
+            document.getElementById('typeSelect').addEventListener('change', filterDataset);
+
+            document.getElementById('pageSizeSelect').addEventListener('change', (e) => {
+                pageSize = parseInt(e.target.value);
+                currentPage = 1;
+                renderTable();
+            });
+
+            document.getElementById('exportPdfBtn').addEventListener('click', generatePDFReport);
+            document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
+
+            // Importar CSV
+            document.getElementById('importCsvInput').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                showLoading('Importando CSV...', 'Procesando datos del archivo');
+                Papa.parse(file, {
+                    header: true,
+                    skipEmptyLines: true,
+                    complete: function(results) {
+                        const validData = results.data.filter(row => row.Id_sumatorio && row.Fecha_registro);
+                        if (validData.length > 0) {
+                            rawData = validData.map(r => ({
+                                Id_sumatorio: String(r.Id_sumatorio).trim(),
+                                Fecha_registro: formatDateToDMY(r.Fecha_registro), // Convertir a DD/MM/AA al importar
+                                Tipo_registro: String(r.Tipo_registro || '').toUpperCase().trim(),
+                                Interesado_registro: String(r.Interesado_registro || '').trim(),
+                                Descripcion_registro: String(r.Descripcion_registro || '').trim()
+                            }));
+                            saveToLocalStorage();
+                            filterDataset();
+                            populateTypeSelector(); 
+                            showToast('Importación correcta', `Se importaron ${validData.length} registros.`);
+                        } else {
+                            showToast('Importación fallida', 'No se encontraron registros válidos.', true);
+                        }
+                        hideLoading();
+                        e.target.value = ''; // Resetear input
+                    },
+                    error: function(err) {
+                        showToast('Error', 'No se ha podido analizar el archivo CSV.', true);
+                        hideLoading();
+                        e.target.value = '';
+                    }
+                });
+            });
+        }
+
+        // Utilidades para normalizar textos para búsquedas robustas sin tildes
+        function normalizeStr(str) {
+            if (!str) return '';
+            return str.toString()
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "");
+        }
+
+        // Filtro de dataset utilizando comparaciones cronológicas sobre el formato de fecha nativo YYYY-MM-DD
+        function filterDataset() {
+            const searchText = normalizeStr(document.getElementById('searchBox').value);
+            const compFrom = document.getElementById('dateFrom').value; // El valor del input 'date' ya viene como YYYY-MM-DD
+            const compTo = document.getElementById('dateTo').value;     // El valor del input 'date' ya viene como YYYY-MM-DD
+            const typeSelected = document.getElementById('typeSelect').value;
+
+            filteredData = rawData.filter(row => {
+                const searchMatch = !searchText || 
+                    normalizeStr(row.Id_sumatorio || '').includes(searchText) ||
+                    normalizeStr(row.Fecha_registro || '').includes(searchText) ||
+                    normalizeStr(row.Tipo_registro || '').includes(searchText) ||
+                    normalizeStr(row.Interesado_registro || '').includes(searchText) ||
+                    normalizeStr(row.Descripcion_registro || '').includes(searchText);
+
+                // Convertir la fecha del registro (DD/MM/AA) a estándar comparable (YYYY-MM-DD)
+                const rowDateComp = toStandardDateStr(row.Fecha_registro || '');
+                const matchFrom = !compFrom || (rowDateComp && rowDateComp >= compFrom);
+                const matchTo = !compTo || (rowDateComp && rowDateComp <= compTo);
+                const matchType = !typeSelected || row.Tipo_registro === typeSelected;
+
+                return searchMatch && matchFrom && matchTo && matchType;
+            });
+            
+            currentPage = 1;
+            renderTable();
+            renderAnalytics();
+            updateKPIs();
+        }
+
+        function resetFilters() {
+            document.getElementById('searchBox').value = '';
+            document.getElementById('dateFrom').value = '';
+            document.getElementById('dateTo').value = '';
+            document.getElementById('typeSelect').value = '';
+            filterDataset();
+        }
+
+        function populateTypeSelector() {
+            const typeSelect = document.getElementById('typeSelect');
+            const previousValue = typeSelect.value;
+            
+            // Obtener tipos únicos de rawData
+            const types = [...new Set(rawData.map(r => r.Tipo_registro).filter(Boolean))].sort();
+            
+            typeSelect.innerHTML = '<option value="">Todos los tipos</option>';
+            types.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t;
+                opt.textContent = t;
+                typeSelect.appendChild(opt);
+            });
+            
+            // Reestablecer selección si aún existe
+            if (types.includes(previousValue)) {
+                typeSelect.value = previousValue;
+            }
+        }
+
+        // Renderizado del cuerpo de la tabla
+        function renderTable() {
+            const tableBody = document.getElementById('tableBody');
+            const emptyState = document.getElementById('emptyState');
+            tableBody.innerHTML = '';
+
+            // Ordenamiento
+            sortData();
+
+            const totalRecords = filteredData.length;
+            document.getElementById('recordsCounter').textContent = totalRecords;
+
+            if (totalRecords === 0) {
+                emptyState.classList.remove('hidden');
+                document.getElementById('paginationInfo').textContent = 'Mostrando 0 de 0 registros';
+                document.getElementById('prevPageBtn').disabled = true;
+                document.getElementById('nextPageBtn').disabled = true;
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            // Paginación
+            const totalPages = Math.ceil(totalRecords / pageSize);
+            if (currentPage > totalPages) currentPage = totalPages || 1;
+            
+            const start = (currentPage - 1) * pageSize;
+            const end = Math.min(start + pageSize, totalRecords);
+            const paginatedData = filteredData.slice(start, end);
+
+            paginatedData.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors";
+                
+                // Color badges de tipo
+                let badgeClass = "bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200";
+                const upperType = (row.Tipo_registro || '').toUpperCase();
+                if (upperType === 'ENTRADA') {
+                    badgeClass = "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300";
+                } else if (upperType === 'SALIDA') {
+                    badgeClass = "bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300";
+                } else if (upperType === 'REUNION') {
+                    badgeClass = "bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300";
+                }
+
+                // Cortar texto de la descripción para evitar que rompa tabla
+                const shortDesc = row.Descripcion_registro && row.Descripcion_registro.length > 50 
+                    ? row.Descripcion_registro.substring(0, 50) + '...'
+                    : row.Descripcion_registro || '';
+
+                tr.innerHTML = `
+                    <td class="py-3 px-5 font-semibold text-slate-900 dark:text-white">#${row.Id_sumatorio}</td>
+                    <td class="py-3 px-5 whitespace-nowrap">${row.Fecha_registro}</td>
+                    <td class="py-3 px-5 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${badgeClass}">
+                            ${row.Tipo_registro}
+                        </span>
+                    </td>
+                    <td class="py-3 px-5 font-medium whitespace-nowrap text-slate-800 dark:text-slate-200">${row.Interesado_registro}</td>
+                    <td class="py-3 px-5 text-xs text-slate-400 dark:text-slate-500 max-w-xs truncate" title="${row.Descripcion_registro || ''}">${shortDesc}</td>
+                    <td class="py-3 px-5 text-right whitespace-nowrap">
+                        <div class="flex items-center justify-end space-x-2">
+                            <button onclick="openDetailsModal('${row.Id_sumatorio}')" class="p-1 hover:text-blue-600 transition-colors" title="Detalles">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                            </button>
+                            <button onclick="openFormModal('${row.Id_sumatorio}')" class="p-1 hover:text-amber-500 transition-colors" title="Editar">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                            </button>
+                            <button onclick="requestDeleteRecord('${row.Id_sumatorio}')" class="p-1 hover:text-red-500 transition-colors" title="Eliminar">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            // Actualizar interfaz de paginación
+            document.getElementById('paginationInfo').textContent = `Mostrando ${start + 1} a ${end} de ${totalRecords} registros`;
+            document.getElementById('pageCounter').textContent = `Pág ${currentPage} de ${totalPages || 1}`;
+            document.getElementById('prevPageBtn').disabled = currentPage <= 1;
+            document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
+
+            // Actualizar iconos de ordenamiento en cabeceras
+            updateSortIcons();
+        }
+
+        // Lógica de ordenamiento cronológico corregida
+        function toggleSort(col) {
+            if (currentSortColumn === col) {
+                currentSortDirection = currentSortDirection === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSortColumn = col;
+                currentSortDirection = 'asc';
+            }
+            renderTable();
+        }
+
+        function sortData() {
+            filteredData.sort((a, b) => {
+                let valA = a[currentSortColumn] || '';
+                let valB = b[currentSortColumn] || '';
+
+                // Si ordenamos por ID sumatorio, orden numérico
+                if (currentSortColumn === 'Id_sumatorio') {
+                    const numA = parseInt(valA, 10);
+                    const numB = parseInt(valB, 10);
+                    if (!isNaN(numA) && !isNaN(numB)) {
+                        return currentSortDirection === 'asc' ? numA - numB : numB - numA;
+                    }
+                }
+
+                // Si ordenamos por Fecha, convertimos temporalmente a formato comparable estándar
+                if (currentSortColumn === 'Fecha_registro') {
+                    valA = toStandardDateStr(valA);
+                    valB = toStandardDateStr(valB);
+                } else {
+                    valA = valA.toString().toLowerCase();
+                    valB = valB.toString().toLowerCase();
+                }
+
+                if (valA < valB) return currentSortDirection === 'asc' ? -1 : 1;
+                if (valA > valB) return currentSortDirection === 'asc' ? 1 : -1;
+                return 0;
+            });
+        }
+
+        function updateSortIcons() {
+            const cols = ['Id_sumatorio', 'Fecha_registro', 'Tipo_registro', 'Interesado_registro'];
+            cols.forEach(c => {
+                const el = document.getElementById(`sort_${c}`);
+                if (!el) return;
+                if (currentSortColumn === c) {
+                    el.innerHTML = currentSortDirection === 'asc' 
+                        ? `<svg class="w-3 h-3 text-blue-500 inline" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clip-rule="evenodd"></path></svg>`
+                        : `<svg class="w-3 h-3 text-blue-500 inline" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>`;
+                } else {
+                    el.innerHTML = `<svg class="w-3 h-3 text-slate-300 dark:text-slate-600 inline" fill="currentColor" viewBox="0 0 20 20"><path d="M5 12a1 1 0 102 0V6.414l1.293 1.293a1 1 0 001.414-1.414l-3-3a1 1 0 00-1.414 0l-3 3a1 1 0 001.414 1.414L5 6.414V12zm10-4a1 1 0 10-2 0v5.586l-1.293-1.293a1 1 0 00-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L15 13.586V8z"></path></svg>`;
+                }
+            });
+        }
+
+        function changePage(direction) {
+            currentPage += direction;
+            renderTable();
+        }
+
+        // Actualizar KPIs de resumen superior
+        function updateKPIs() {
+            const total = filteredData.length;
+            const entradas = filteredData.filter(r => (r.Tipo_registro || '').toUpperCase() === 'ENTRADA').length;
+            const salidas = filteredData.filter(r => (r.Tipo_registro || '').toUpperCase() === 'SALIDA').length;
+            const reuniones = filteredData.filter(r => (r.Tipo_registro || '').toUpperCase() === 'REUNION').length;
+
+            document.getElementById('kpiTotal').textContent = total;
+            document.getElementById('kpiEntradas').textContent = entradas;
+            document.getElementById('kpiSalidas').textContent = salidas;
+            document.getElementById('kpiReuniones').textContent = reuniones;
+        }
+
+        // Renderizado de distribución y evolución histórica
+        function renderAnalytics() {
+            // 1. Distribución por tipo de registro
+            const typeCounts = {};
+            filteredData.forEach(r => {
+                const type = (r.Tipo_registro || 'INDETERMINADO').toUpperCase();
+                typeCounts[type] = (typeCounts[type] || 0) + 1;
+            });
+
+            const typeListContainer = document.getElementById('typeListContainer');
+            typeListContainer.innerHTML = '';
+            
+            const totalFiltered = filteredData.length || 1;
+            
+            if (Object.keys(typeCounts).length === 0) {
+                typeListContainer.innerHTML = '<li class="text-xs text-slate-400 text-center py-4">No hay datos de tipos</li>';
+            } else {
+                Object.entries(typeCounts).forEach(([type, count]) => {
+                    const percentage = Math.round((count / totalFiltered) * 100);
+                    
+                    let barColor = "bg-slate-400";
+                    if (type === 'ENTRADA') barColor = "bg-emerald-500";
+                    else if (type === 'SALIDA') barColor = "bg-blue-500";
+                    else if (type === 'REUNION') barColor = "bg-amber-500";
+
+                    const li = document.createElement('li');
+                    li.className = "space-y-1";
+                    li.innerHTML = `
+                        <div class="flex justify-between text-xs font-semibold">
+                            <span class="text-slate-700 dark:text-slate-300">${type}</span>
+                            <span class="text-slate-400">${count} (${percentage}%)</span>
+                        </div>
+                        <div class="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-2">
+                            <div class="${barColor} h-2 rounded-full transition-all duration-500" style="width: ${percentage}%"></div>
+                        </div>
+                    `;
+                    typeListContainer.appendChild(li);
+                });
+            }
+
+            // 2. Evolución Histórica por Años
+            const history = {};
+            filteredData.forEach(r => {
+                if(!r.Fecha_registro) return;
+                
+                const normalized = toStandardDateStr(r.Fecha_registro);
+                const parts = normalized.split('-');
+                if(parts.length < 3) return; // Espera estricta de YYYY-MM-DD
+                
+                const year = parts[0];
+                const month = parseInt(parts[1], 10);
+                const type = (r.Tipo_registro || '').toUpperCase();
+
+                if (!history[year]) history[year] = {};
+                if (!history[year][month]) {
+                    history[year][month] = { ENTRADA: 0, SALIDA: 0, REUNION: 0, OTROS: 0 };
+                }
+                
+                if (type === 'ENTRADA' || type === 'SALIDA' || type === 'REUNION') {
+                    history[year][month][type]++;
+                } else {
+                    history[year][month].OTROS++;
+                }
+            });
+
+            const histContainer = document.getElementById('historicalDataContainer');
+            histContainer.innerHTML = '';
+            
+            const sortedYears = Object.keys(history).sort((a,b) => b - a);
+            
+            if (sortedYears.length === 0) {
+                histContainer.innerHTML = '<p class="text-sm text-slate-500 dark:text-slate-400 text-center py-6">No hay datos históricos para mostrar.</p>';
+                return;
+            }
+
+            sortedYears.forEach(year => {
+                const yearBlock = document.createElement('div');
+                yearBlock.className = "mb-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 rounded-lg p-3";
+                
+                let tableRows = '';
+                const sortedMonths = Object.keys(history[year]).sort((a,b) => a - b);
+                
+                sortedMonths.forEach(month => {
+                    const data = history[year][month];
+                    
+                    // Nombre abreviado del mes
+                    const monthNames = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+                    const monthLabel = monthNames[month - 1] || `Mes ${month}`;
+
+                    tableRows += `
+                        <tr class="text-xs border-b border-slate-100 dark:border-slate-800/40">
+                            <td class="py-1.5 px-2 text-slate-600 dark:text-slate-400 font-bold">${monthLabel}</td>
+                            <td class="py-1.5 px-2 text-center text-emerald-600 font-semibold">${data.ENTRADA || 0}</td>
+                            <td class="py-1.5 px-2 text-center text-blue-600 font-semibold">${data.SALIDA || 0}</td>
+                            <td class="py-1.5 px-2 text-center text-amber-600 font-semibold">${data.REUNION || 0}</td>
+                            <td class="py-1.5 px-2 text-center text-slate-500 font-semibold">${data.OTROS || 0}</td>
+                        </tr>
+                    `;
+                });
+
+                yearBlock.innerHTML = `
+                    <h5 class="font-bold text-xs text-slate-800 dark:text-slate-200 mb-2 flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        Año ${year}
+                    </h5>
+                    <table class="w-full">
+                        <thead>
+                            <tr class="text-[10px] text-slate-400 dark:text-slate-500 uppercase text-left border-b border-slate-200 dark:border-slate-700">
+                                <th class="py-1 px-2 font-semibold">Mes</th>
+                                <th class="py-1 px-2 font-semibold text-center">Ent.</th>
+                                <th class="py-1 px-2 font-semibold text-center">Sal.</th>
+                                <th class="py-1 px-2 font-semibold text-center">Reu.</th>
+                                <th class="py-1 px-2 font-semibold text-center">Otros</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tableRows}
+                        </tbody>
+                    </table>
+                `;
+                histContainer.appendChild(yearBlock);
+            });
+        }
+
+        // Gestión del Formulario Modal (Añadir / Editar)
+        function openFormModal(id = null) {
+            const form = document.getElementById('recordForm');
+            form.reset();
+            
+            const editIndexInput = document.getElementById('editIndex');
+            const formIdInput = document.getElementById('formId');
+            const modalTitle = document.getElementById('formModalTitle');
+
+            if (id) {
+                // Editar Registro
+                const record = rawData.find(r => r.Id_sumatorio === id);
+                if (!record) return;
+
+                modalTitle.textContent = `Editar Registro #${id}`;
+                editIndexInput.value = id;
+                formIdInput.value = record.Id_sumatorio;
+                formIdInput.disabled = true; // No permitir modificar el ID identificador único al editar
+                
+                // Convertimos DD/MM/AA a formato estándar YYYY-MM-DD para el input de tipo date
+                document.getElementById('formDate').value = toStandardDateStr(record.Fecha_registro) || '';
+                document.getElementById('formType').value = (record.Tipo_registro || '').toUpperCase();
+                document.getElementById('formUser').value = record.Interesado_registro || '';
+                document.getElementById('formDescription').value = record.Descripcion_registro || '';
+            } else {
+                // Nuevo Registro
+                modalTitle.textContent = "Nuevo Registro";
+                editIndexInput.value = "";
+                formIdInput.disabled = false;
+                
+                // Autocompletar con un ID numérico sugerido secuencial
+                const nextId = rawData.reduce((max, r) => {
+                    const idNum = parseInt(r.Id_sumatorio, 10);
+                    return !isNaN(idNum) && idNum > max ? idNum : max;
+                }, 0) + 1;
+                formIdInput.value = nextId;
+                
+                // El input de tipo date requiere el formato YYYY-MM-DD por defecto
+                const today = new Date();
+                const yyyy = today.getFullYear();
+                const mm = String(today.getMonth() + 1).padStart(2, '0');
+                const dd = String(today.getDate()).padStart(2, '0');
+                document.getElementById('formDate').value = `${yyyy}-${mm}-${dd}`;
+            }
+
+            document.getElementById('formModal').classList.remove('hidden');
+        }
+
+        function closeFormModal() {
+            document.getElementById('formModal').classList.add('hidden');
+        }
+
+        function handleFormSubmit(event) {
+            event.preventDefault();
+
+            const editId = document.getElementById('editIndex').value;
+            const idValue = document.getElementById('formId').value.trim();
+            
+            // Obtenemos el valor YYYY-MM-DD del input nativo y lo convertimos a formato visual DD/MM/AA para persistencia
+            let dateValueRaw = document.getElementById('formDate').value.trim();
+            const dateValue = formatDateToDMY(dateValueRaw);
+
+            const typeValue = document.getElementById('formType').value;
+            const userValue = document.getElementById('formUser').value.trim();
+            const descriptionValue = document.getElementById('formDescription').value.trim();
+
+            if (!idValue || !dateValue || !typeValue || !userValue) {
+                showToast('Campos obligatorios', 'Por favor rellena todos los campos con asterisco.', true);
+                return;
+            }
+
+            if (editId) {
+                // Guardar Edición
+                const index = rawData.findIndex(r => r.Id_sumatorio === editId);
+                if (index !== -1) {
+                    rawData[index] = {
+                        Id_sumatorio: editId, 
+                        Fecha_registro: dateValue,
+                        Tipo_registro: typeValue,
+                        Interesado_registro: userValue,
+                        Descripcion_registro: descriptionValue
+                    };
+                    showToast('Registro actualizado', `Se guardaron los cambios del registro #${editId}`);
+                }
+            } else {
+                // Crear Nuevo
+                const idExists = rawData.some(r => r.Id_sumatorio === idValue);
+                if (idExists) {
+                    showToast('ID duplicado', 'Ya existe un registro con ese ID de sumatorio.', true);
+                    return;
+                }
+
+                rawData.push({
+                    Id_sumatorio: idValue,
+                    Fecha_registro: dateValue,
+                    Tipo_registro: typeValue,
+                    Interesado_registro: userValue,
+                    Descripcion_registro: descriptionValue
+                });
+                showToast('Registro creado', `Se ha agregado con éxito el registro #${idValue}`);
+            }
+
+            saveToLocalStorage();
+            closeFormModal();
+            populateTypeSelector();
+            filterDataset(); // Actualiza filtros, tablas, kpis e histórico
+        }
+
+        // Modal de Detalles
+        function openDetailsModal(id) {
+            const record = rawData.find(r => r.Id_sumatorio === id);
+            if (!record) return;
+
+            const detailsContent = document.getElementById('detailsContent');
+            detailsContent.innerHTML = `
+                <div class="space-y-3">
+                    <div class="border-b border-slate-100 dark:border-slate-700/60 pb-2">
+                        <span class="text-xs text-slate-400 uppercase font-semibold">Identificador</span>
+                        <p class="text-base font-bold text-slate-900 dark:text-white">#${record.Id_sumatorio}</p>
+                    </div>
+                    <div class="border-b border-slate-100 dark:border-slate-700/60 pb-2">
+                        <span class="text-xs text-slate-400 uppercase font-semibold">Fecha de Registro</span>
+                        <p class="text-sm font-medium">${record.Fecha_registro}</p>
+                    </div>
+                    <div class="border-b border-slate-100 dark:border-slate-700/60 pb-2">
+                        <span class="text-xs text-slate-400 uppercase font-semibold">Tipo de Movimiento</span>
+                        <p class="text-sm"><span class="px-2 py-0.5 rounded-md text-xs font-bold uppercase bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">${record.Tipo_registro}</span></p>
+                    </div>
+                    <div class="border-b border-slate-100 dark:border-slate-700/60 pb-2">
+                        <span class="text-xs text-slate-400 uppercase font-semibold">Interesado / Persona</span>
+                        <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">${record.Interesado_registro}</p>
+                    </div>
+                    <div>
+                        <span class="text-xs text-slate-400 uppercase font-semibold">Descripción / Detalles</span>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 whitespace-pre-wrap">${record.Descripcion_registro || 'Sin descripción adicional para este registro.'}</p>
+                    </div>
+                </div>
+            `;
+            document.getElementById('detailsModal').classList.remove('hidden');
+        }
+
+        function closeDetailsModal() {
+            document.getElementById('detailsModal').classList.add('hidden');
+        }
+
+        // Lógica de Eliminación por ID con modal de confirmación
+        function requestDeleteRecord(id) {
+            const record = rawData.find(r => r.Id_sumatorio === id);
+            if (!record) return;
+
+            document.getElementById('confirmTitle').textContent = `Eliminar Registro #${id}`;
+            document.getElementById('confirmMessage').textContent = `¿Confirmas que deseas eliminar el registro de ${record.Interesado_registro}? Esta acción es permanente.`;
+            
+            confirmActionCallback = function() {
+                rawData = rawData.filter(r => r.Id_sumatorio !== id);
+                saveToLocalStorage();
+                populateTypeSelector();
+                filterDataset();
+                showToast('Registro eliminado', `Se ha eliminado el registro #${id}.`);
+            };
+
+            document.getElementById('confirmDialog').classList.remove('hidden');
+        }
+
+        function closeConfirmDialog(isConfirmed) {
+            document.getElementById('confirmDialog').classList.add('hidden');
+            if (isConfirmed && confirmActionCallback) {
+                confirmActionCallback();
+            }
+            confirmActionCallback = null;
+        }
+
+        // Exportar a CSV utilizando PapaParse
+        function exportCSV() {
+            if (filteredData.length === 0) {
+                showToast('Exportación vacía', 'No hay datos en la tabla actual para exportar.', true);
+                return;
+            }
+            
+            const csv = Papa.unparse(filteredData);
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            
+            link.setAttribute("href", url);
+            link.setAttribute("download", `reporte_registros_${new Date().toISOString().slice(0,10)}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showToast('CSV Exportado', 'Se ha descargado el archivo CSV del listado actual.');
+        }
+
+        // Generar Reporte PDF estilizado
+        function generatePDFReport() {
+            if (filteredData.length === 0) {
+                showToast('Sin registros', 'No hay información en el listado para generar el reporte.', true);
+                return;
+            }
+
+            showLoading('Generando PDF...', 'Componiendo reporte analítico estilizado.');
+
+            // Clonar temporalmente y dar estilos especiales para impresión
+            const element = document.createElement('div');
+            element.className = "p-8 bg-white text-slate-900 space-y-6";
+            element.style.width = "800px";
+
+            // Cabecera Reporte
+            const header = `
+                <div class="border-b-2 border-slate-900 pb-4 flex justify-between items-end">
+                    <div>
+                        <h1 class="text-xl font-bold uppercase tracking-tight">Reporte General de Actividad</h1>
+                        <p class="text-xs text-slate-500">Documento exportado en base a filtros aplicados en el panel de control.</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs font-bold text-slate-800">Fecha de emisión</p>
+                        <p class="text-xs text-slate-500">${new Date().toLocaleString()}</p>
+                    </div>
+                </div>
+            `;
+
+            // Resumen de Metricas
+            const total = filteredData.length;
+            const ent = filteredData.filter(r => (r.Tipo_registro || '').toUpperCase() === 'ENTRADA').length;
+            const sal = filteredData.filter(r => (r.Tipo_registro || '').toUpperCase() === 'SALIDA').length;
+            const reu = filteredData.filter(r => (r.Tipo_registro || '').toUpperCase() === 'REUNION').length;
+
+            const summary = `
+                <div class="grid grid-cols-4 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
+                    <div class="text-center">
+                        <span class="text-[10px] text-slate-400 font-bold uppercase">Total Registros</span>
+                        <p class="text-lg font-bold text-slate-800">${total}</p>
+                    </div>
+                    <div class="text-center border-l border-slate-200">
+                        <span class="text-[10px] text-emerald-600 font-bold uppercase">Entradas</span>
+                        <p class="text-lg font-bold text-emerald-600">${ent}</p>
+                    </div>
+                    <div class="text-center border-l border-slate-200">
+                        <span class="text-[10px] text-blue-600 font-bold uppercase">Salidas</span>
+                        <p class="text-lg font-bold text-blue-600">${sal}</p>
+                    </div>
+                    <div class="text-center border-l border-slate-200">
+                        <span class="text-[10px] text-amber-600 font-bold uppercase">Reuniones</span>
+                        <p class="text-lg font-bold text-amber-600">${reu}</p>
+                    </div>
+                </div>
+            `;
+
+            // Listado de Filas
+            let rowsHtml = '';
+            filteredData.forEach(row => {
+                rowsHtml += `
+                    <tr class="border-b border-slate-200 text-xs">
+                        <td class="py-2.5 font-bold">#${row.Id_sumatorio}</td>
+                        <td class="py-2.5 whitespace-nowrap">${row.Fecha_registro}</td>
+                        <td class="py-2.5 uppercase font-semibold text-slate-700">${row.Tipo_registro}</td>
+                        <td class="py-2.5 font-medium">${row.Interesado_registro}</td>
+                        <td class="py-2.5 text-slate-500 text-[10px]">${row.Descripcion_registro || '-'}</td>
+                    </tr>
+                `;
+            });
+
+            const table = `
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b-2 border-slate-400 text-[10px] uppercase text-slate-400 font-bold">
+                            <th class="py-2 w-16">ID</th>
+                            <th class="py-2 w-28">Fecha</th>
+                            <th class="py-2 w-24">Tipo</th>
+                            <th class="py-2 w-36">Interesado</th>
+                            <th class="py-2">Descripción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml}
+                    </tbody>
+                </table>
+            `;
+
+            element.innerHTML = `${header}${summary}<div class="pt-2"><h3 class="text-xs font-bold uppercase mb-3 text-slate-800">Detalle de Registros</h3>${table}</div>`;
+            document.body.appendChild(element);
+
+            const opt = {
+                margin:       [10, 10, 10, 10],
+                filename:     `reporte_panel_${new Date().toISOString().slice(0,10)}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            // Ejecutar exportación
+            html2pdf().set(opt).from(element).save().then(() => {
+                document.body.removeChild(element);
+                hideLoading();
+                showToast('Reporte Descargado', 'El PDF ha sido compilado y guardado correctamente.');
+            }).catch(err => {
+                console.error(err);
+                document.body.removeChild(element);
+                hideLoading();
+                showToast('Error', 'Ha fallado la conversión a PDF.', true);
+            });
+        }
+
+        // Toasts de información personalizados
+        function showToast(title, message, isError = false) {
+            const toast = document.getElementById('toastNotification');
+            const tTitle = document.getElementById('toastTitle');
+            const tMsg = document.getElementById('toastMessage');
+            const tIcon = document.getElementById('toastIcon');
+
+            tTitle.textContent = title;
+            tMsg.textContent = message;
+
+            if (isError) {
+                tIcon.className = "text-red-500";
+                tIcon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>`;
+            } else {
+                tIcon.className = "text-emerald-500";
+                tIcon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+            }
+
+            // Mostrar
+            toast.classList.remove('opacity-0', 'translate-y-10', 'pointer-events-none');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            // Ocultar a los 4 segundos
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-10', 'pointer-events-none');
+            }, 4000);
+        }
+
+        // Spinners de Carga
+        function showLoading(title, desc) {
+            document.getElementById('loadingTitle').textContent = title;
+            document.getElementById('loadingDesc').textContent = desc;
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+        }
+
+        // --- REGISTRO SEGURO DEL SERVICE WORKER (CORE PWA) ---
+        if ('serviceWorker' in navigator && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => {
+                        console.log('Service Worker registrado con éxito para UTSP Registro.', reg.scope);
+                    })
+                    .catch(err => {
+                        console.error('Error al registrar el Service Worker:', err);
+                    });
+            });
+        } else {
+            console.log('Registro de Service Worker omitido de forma segura en modo local/sandbox.');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "Registro U.T.S.P. Vigo",
+  "short_name": "UTSP Vigo",
+  "description": "Gestión avanzada, persistencia local y reportes analíticos.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#2563eb",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/1183/1183672.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
+
+### Consejos finales para que aparezca el botón:
+1. **Sube estos cambios a GitHub** (actualiza `sw.js` y `manifest.json`).
+2. **Limpia la caché de tu navegador antes de probar:** Al estar haciendo pruebas de Service Workers, el navegador suele guardar la versión anterior "defectuosa". Abre una pestaña de incógnito o ve a las opciones de desarrollador (F12) -> pestaña *Application* -> *Storage* -> haz clic en *Clear site data* (Borrar datos del sitio) y luego recarga la página.
+3. Al cabo de unos segundos, verás cómo aparece el icono de instalación de forma inmediata en tu barra de direcciones.
